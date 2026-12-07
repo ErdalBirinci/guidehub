@@ -43,13 +43,13 @@ Never reuse the development values. Rotating `SESSION_SECRET` is currently free 
 ```bash
 npm ci
 npx prisma migrate deploy
-# optional: load reference data + demo records
-npm run db:seed
+npm run db:seed          # reference data only: countries, cities, languages,
+                         # expertise, plans, promotion and platform settings
 ```
 
 `prisma migrate deploy` is the only migration command for production. `db:migrate` is for development and creates new migration files.
 
-**Do not run the seed against a production database that contains real users.** It is idempotent via `PlatformSetting seed.version`, but it also inserts demo guides, agencies, messages and reviews. For a clean commercial launch, load reference data only (countries, cities, languages, expertise, plans, settings) — split the seed or run it before opening registration.
+`npm run db:seed` is the production-safe stage: it only upserts reference data and never creates accounts. Re-running it is safe and leaves existing rows and settings untouched. **Never run `npm run db:seed:demo` against production** — that stage adds demo guides, agencies, listings, messages and reviews, and is intended for local development or a separate evaluation database.
 
 ## 4. Build and run
 

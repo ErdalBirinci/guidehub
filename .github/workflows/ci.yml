@@ -68,7 +68,7 @@ jobs:
         run: npm run build
 
       - name: Seed database
-        run: npm run db:seed
+        run: npm run db:seed:demo
 
       - name: Integration tests
         run: npm run test:integration

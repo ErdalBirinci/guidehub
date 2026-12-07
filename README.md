@@ -26,7 +26,7 @@ npm install
 cp .env.example .env      # then set SESSION_SECRET / FILE_URL_SECRET
 npm run db:start          # starts local PostgreSQL on 127.0.0.1:5433
 npm run db:deploy        # applies migrations
-npm run db:seed          # loads reference data + labelled demo records
+npm run db:seed:demo     # reference data + labelled demo records (local/evaluation)
 npm run dev              # http://127.0.0.1:3000
 ```
 
@@ -42,7 +42,7 @@ All seeded accounts use the password `GuideHubDemo1!`:
 | Agency owner | `agency@demo.guidehub.fi` |
 | Administrator | `admin@demo.guidehub.fi` |
 
-The seed dataset is **sample data**, clearly labelled in the UI where it is surfaced. It is not a claim about real customers, reviews or transactions.
+The demo dataset is **sample data**, clearly labelled in the UI where it is surfaced. It is not a claim about real customers, reviews or transactions. `npm run db:seed` loads only reference data (countries, cities, languages, expertise, plans, promotion and settings) and is safe for production.
 
 ## Scripts
 
@@ -57,7 +57,8 @@ The seed dataset is **sample data**, clearly labelled in the UI where it is surf
 | `npm run db:start` / `db:stop` | Start/stop the embedded PostgreSQL instance |
 | `npm run db:deploy` | Apply committed Prisma migrations |
 | `npm run db:migrate` | Create a migration during development |
-| `npm run db:seed` | Seed reference data and demo records (idempotent) |
+| `npm run db:seed` | Seed reference data only (idempotent, production-safe) |
+| `npm run db:seed:demo` | Reference data + demo users, guides, agencies and listings (never production) |
 | `npm run db:backup` | `pg_dump` backup into `backups/` (keeps the last 14) |
 | `npm run deploy:check -- --production` | Validate production environment variables before deploying |
 | `npm run jobs:saved-search-alerts` | Notify users about new matches for their saved searches |
@@ -123,7 +124,7 @@ The integration suite lives in `tests/integration/` and runs the real Prisma que
 ```bash
 npm run db:start
 npm run db:deploy
-npm run db:seed
+npm run db:seed:demo
 npm run test:integration
 ```
 

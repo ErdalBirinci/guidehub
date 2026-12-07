@@ -27,10 +27,17 @@ DATABASE_URL="postgresql://...direct..." npx prisma migrate deploy
 ```
 
 Run migrations before the first deployment and after every schema change.
-**Do not run `npm run db:seed` against production**: it creates demo users,
-profiles, listings and reviews. Reference-only seed data (countries, cities,
-languages, expertise, plans, settings) still has to be loaded separately; the
-seed split is a known pre-launch task.
+Then load reference data:
+
+```bash
+DATABASE_URL="postgresql://...direct..." npm run db:seed
+```
+
+`db:seed` only upserts countries, cities, languages, expertise, plans, the
+launch promotion and platform settings; it is idempotent and creates no
+accounts. **Never run `npm run db:seed:demo` against production** — that adds
+demo users, profiles, listings and reviews. Use a separate database if you need
+a demo environment.
 
 ## 2. Object storage
 
@@ -135,7 +142,6 @@ manually from the Actions tab. Until the secret exists they fail fast.
 
 ## Known deployment gaps
 
-- Reference-only seeding is not split from demo data yet.
 - The rate limiter is per process; serverless instances each keep their own
   counters, so add edge/WAF rate limiting before heavy public traffic.
 - No CSP yet; HSTS is sent by the app.

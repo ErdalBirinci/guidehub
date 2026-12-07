@@ -1,9 +1,15 @@
 /**
- * GuideHub demo seed.
+ * GuideHub seed.
  *
- * Everything created here is demonstration data (User.role/demo flags are set,
- * profiles carry demoData = true) and must never be presented as real customers.
+ * Two stages:
+ *   - reference (default): countries, cities, languages, expertise, plans,
+ *     promotion and platform settings. Safe to run against production.
+ *   - demo (`--demo` or SEED_DEMO=true): users, guides, agencies, listings,
+ *     applications, offers, assignments, reviews and notifications. Never run
+ *     this stage against a production database.
  *
+ * Both stages are idempotent: reference uses upserts, demo is guarded by
+ * `seed.demo.version` (the legacy `seed.version` key also counts as present).
  * Demo password for every seeded account: GuideHubDemo1!
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -152,18 +158,13 @@ async function createDemoDocument(guideProfileId: string, ownerId: string, type:
 }
 
 async function main() {
-  console.log("Seeding GuideHub demonstration data…");
-
-  const existing = await prisma.platformSetting.findUnique({ where: { key: "seed.version" } });
-  if (existing) {
-    console.log("Demo data already present. Run `npm run db:reset` to rebuild from scratch.");
-    return;
-  }
+  const mode = process.argv.includes("--demo") || process.env.SEED_DEMO === "true" ? "demo" : "reference";
+  console.log(mode === "demo" ? "Seeding reference + demo data…" : "Seeding reference data…");
 
   // ---------------------------------------------------------------- settings
   await prisma.platformSetting.createMany({
     data: [
-      { key: "seed.version", value: { version: 1, seededAt: new Date().toISOString(), demo: true } },
+      { key: "seed.reference.version", value: { version: 1, seededAt: new Date().toISOString() } },
       {
         key: "listing.durations",
         value: [7, 14, 30],
@@ -330,6 +331,19 @@ async function main() {
       isActive: true,
     },
   });
+
+  if (mode === "reference") {
+    console.log("Reference seed complete (countries, cities, languages, expertise, plans, promotion, settings).");
+    return;
+  }
+
+  const demoExisting =
+    (await prisma.platformSetting.findUnique({ where: { key: "seed.demo.version" } })) ??
+    (await prisma.platformSetting.findUnique({ where: { key: "seed.version" } }));
+  if (demoExisting) {
+    console.log("Demo data already present; reference data was refreshed. Delete the demo rows to seed them again.");
+    return;
+  }
 
   // ------------------------------------------------------------------- users
   const passwordHash = await hashPassword(DEMO_PASSWORD);
@@ -1203,6 +1217,15 @@ async function main() {
       entityType: "Platform",
       metadata: { version: 1, note: "Demonstration dataset created." },
     },
+  });
+
+  await prisma.platformSetting.upsert({
+    where: { key: "seed.demo.version" },
+    create: {
+      key: "seed.demo.version",
+      value: { version: 1, seededAt: new Date().toISOString(), demo: true },
+    },
+    update: {},
   });
 
   console.log("Seed complete.");

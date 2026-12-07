@@ -33,7 +33,7 @@ Last updated: 7 December 2026.
 
 - `npx tsc --noEmit` — clean.
 - `npx vitest run` — 9 files, 66 tests passing (unit suite; no database required).
-- `npm run test:integration` — 2 files, 10 tests passing against the local PostgreSQL database. It reads `DATABASE_URL` from `.env` and requires `npm run db:start`, `npm run db:deploy` and `npm run db:seed` beforehand; fixtures are created in `beforeAll` and removed in `afterAll`. Covers the completed-but-future assignment regression through search, opportunity list/detail ranges, the guide availability calendar and the agency compare view, plus the exclusion constraint and overlap trigger.
+- `npm run test:integration` — 2 files, 10 tests passing against the local PostgreSQL database. It reads `DATABASE_URL` from `.env` and requires `npm run db:start`, `npm run db:deploy` and `npm run db:seed:demo` beforehand; fixtures are created in `beforeAll` and removed in `afterAll`. Covers the completed-but-future assignment regression through search, opportunity list/detail ranges, the guide availability calendar and the agency compare view, plus the exclusion constraint and overlap trigger.
 - `npm run build` — succeeds; route table includes all public, auth, dashboard and API routes.
 - `npm run jobs:saved-search-alerts` and `npm run jobs:expire-verifications` — exercised against the local database with temporary fixtures; the rerun created no duplicates and expired nothing new.
 - Seed executed against a UTF-8 PostgreSQL cluster; demo data present.
