@@ -128,11 +128,18 @@ token'ı gerektirir.
 1. <https://vercel.com/account/tokens> → **Create Token**. Ad olarak
    `guidehub-github-actions` seçin, takım kapsamını `erdalbirincis-projects`
    yapın ve bir son kullanma tarihi belirleyin.
-2. Token'ı bir kez kopyalayın ve GitHub deposuna secret olarak ekleyin:
+2. Token yalnızca oluşturulduğu anda gösterilir, sonrasında arayüzde maskelenir.
+   Değeri kopyalayın ve secret'a yazmadan **önce** Vercel'e karşı doğrulayın;
+   geçerliyse yazan şu tek satırı kullanın:
 
 ```bash
-gh secret set VERCEL_TOKEN --repo ErdalBirinci/guidehub
+read -rs T; npx --yes vercel@68.7.0 whoami --token "$T" && printf '%s' "$T" | gh secret set VERCEL_TOKEN --repo ErdalBirinci/guidehub && echo SECRET_YAZILDI; unset T
 ```
+
+   `whoami` kullanıcı adını yazdırmıyorsa token geçersizdir ve secret'a hiçbir
+   şey yazılmaz. Değeri sohbete, commit'e veya bir dosyaya yazmayın. Maskeleme
+   nedeniyle arayüzde görünen `***` metnini kopyalamak, secret'a token yerine
+   `***` yazar.
 
 3. Proje kimliklerini repository variable olarak tanımlayın (bu değerler gizli
 değildir, `.vercel/project.json` içinden gelir):
@@ -148,14 +155,23 @@ gh variable set VERCEL_PROJECT_ID --repo ErdalBirinci/guidehub --body prj_skUcAr
    ardından bu URL'deki `/api/health` endpoint'i kontrol edilir. Workflow yalnızca `main` dalına yapılan push sonrası başarılı CI
    çalışmasıyla tetiklenir; PR ve fork CI'ları production dağıtımı başlatmaz.
 
+   Dağıtımdan önce `Verify Vercel token` adımı secret'ı denetler: boş değer,
+   maskeli `***` yer tutucusu, secret'ın kendi değişken adı ve biçimsel olarak
+   geçersiz değerler Vercel'e hiç gidilmeden ayrı `::error::` mesajlarıyla
+   durdurulur; kalan durumda `vercel whoami` token'ı Vercel'e doğrulatır. Bu
+   kontrol, yanlış bir secret'ın "Not authorized" gibi belirsiz bir hatayla
+   fark edilmeden geçmesini engeller.
+
    Dağıtım, `.git` içermeyen bir `git archive` kopyasından yapılır. Bunun nedeni
    Vercel CLI'ın normal checkout'ta commit yazarı metadata'sı göndermesi ve bu
    hesapta `TEAM_ACCESS_REQUIRED` hatasına yol açmasıdır; token, dağıtımı zaten
    yetkilendirir.
 
-Token yalnızca dağıtım içindir; repoya commit etmeyin. Sızma şüphesinde Vercel
-→ Account Settings → Tokens üzerinden iptal edip yeni token oluşturun ve
-`gh secret set VERCEL_TOKEN` ile değiştirin.
+Token yalnızca dağıtım içindir; repoya commit etmeyin. Token takım kapsamlıdır,
+yani yalnızca bu projeye değil takımdaki tüm projelere erişir. Değer bir sohbete,
+log'a veya ekran görüntüsüne düştüyse sızmış sayın: <https://vercel.com/account/tokens>
+üzerinden iptal edin, yeni bir token oluşturun ve yukarıdaki doğrulamalı tek
+satırla secret'ı güncelleyin.
 
 ## 5. Scheduled jobs
 
@@ -196,4 +212,9 @@ manually from the Actions tab. Until the secret exists they fail fast.
 - The rate limiter is per process; serverless instances each keep their own
   counters, so add edge/WAF rate limiting before heavy public traffic.
 - No CSP yet; HSTS is sent by the app.
+- `Deploy production` içindeki `/api/health` kontrolü dağıtımın benzersiz URL'sine
+  gider. Bu URL Vercel Authentication ile korunduğu için dönen `302`, `curl
+  --fail` tarafından başarı sayılır; yani adım uygulamanın sağlığını kanıtlamaz.
+  Gerçek kontrol production alias'ı (`https://guidehub-gamma.vercel.app/api/health`)
+  üzerinden 200 beklenerek yapılmalıdır.
 - Uploads have no malware scanning.
