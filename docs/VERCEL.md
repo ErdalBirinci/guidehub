@@ -1,0 +1,142 @@
+# Vercel + managed PostgreSQL deployment
+
+GuideHub is a long-running Next.js application with PostgreSQL, server actions
+and API routes, so it needs a Node host. Vercel runs the app; a managed
+PostgreSQL provider stores the data; an S3-compatible bucket stores uploads,
+because Vercel's filesystem is ephemeral and read-only.
+
+The repository already contains:
+
+- `vercel.json` — Next.js framework, `npm run build`, `npm ci`.
+- `scripts/deploy-check.mjs` — preflight for required production variables.
+- `src/lib/files.ts` — `local` and `s3` storage drivers.
+- `.github/workflows/jobs-*.yml` — scheduled saved-search and expiry jobs.
+
+## 1. PostgreSQL
+
+Create a database on Neon, Supabase or another managed PostgreSQL provider in
+the same region as the Vercel functions (Stockholm for `arn1`).
+
+- App connection string: use the **pooled** URL. For PgBouncer-based poolers add
+  `?pgbouncer=true&connection_limit=1`.
+- Migrations: use the **direct** (non-pooled) URL. The Prisma schema only reads
+  `DATABASE_URL`, so override it for the migration command:
+
+```bash
+DATABASE_URL="postgresql://...direct..." npx prisma migrate deploy
+```
+
+Run migrations before the first deployment and after every schema change.
+**Do not run `npm run db:seed` against production**: it creates demo users,
+profiles, listings and reviews. Reference-only seed data (countries, cities,
+languages, expertise, plans, settings) still has to be loaded separately; the
+seed split is a known pre-launch task.
+
+## 2. Object storage
+
+Create a private bucket on Cloudflare R2, AWS S3, Backblaze B2 or MinIO. The
+bucket must not be public: files are streamed through `/api/files/[id]` after
+the ownership/signature check.
+
+Example for Cloudflare R2:
+
+```
+STORAGE_DRIVER=s3
+S3_BUCKET=guidehub-files
+S3_REGION=auto
+S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+S3_FORCE_PATH_STYLE=true
+S3_ACCESS_KEY_ID=...
+S3_SECRET_ACCESS_KEY=...
+```
+
+Create the credentials with object read/write permission limited to this
+bucket. `S3_FORCE_PATH_STYLE=true` is required for R2 and MinIO; AWS S3 can keep
+it `false`.
+
+## 3. Vercel project
+
+1. Import `ErdalBirinci/guidehub` at <https://vercel.com/new>.
+2. Framework preset: **Next.js**. Build command and install command come from
+   `vercel.json`; leave the output directory empty.
+3. If your plan allows region selection, choose the **Frankfurt/Stockholm** region closest to the database. On plans with a fixed region, keep the default and place the database in that region instead.
+4. Add the environment variables below for **Production** (and Preview if you
+   use preview deployments).
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Pooled PostgreSQL URL, `sslmode=require` |
+| `APP_URL` | yes | Exact HTTPS origin, no trailing slash |
+| `SESSION_SECRET` | yes | 48+ random bytes, base64url |
+| `FILE_URL_SECRET` | yes | Separate 48+ random bytes |
+| `STORAGE_DRIVER` | yes | `s3` on Vercel |
+| `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | yes | Bucket and credentials |
+| `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE` | R2/MinIO | Endpoint and path-style addressing |
+| `RESEND_API_KEY`, `EMAIL_FROM` | recommended | Without them verification/reset emails are only written to the outbox |
+| `STRIPE_*` | optional | Billing remains disabled while empty |
+| `LISTING_MODERATION`, `GUIDE_VERIFICATION_REQUIRED_FOR_LISTING` | optional | Feature flags |
+
+Generate secrets with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+```
+
+Before deploying, run the preflight locally with the production values loaded:
+
+```bash
+npm run deploy:check -- --production
+```
+
+## 4. First deployment and verification
+
+1. Deploy. The build runs `prisma generate` through `postinstall` and
+   `next build`; the sitemap tolerates a temporarily unavailable database.
+2. Open `/api/health` — it must return `{"status":"ok","database":"up"}`.
+3. Register a test guide, upload a profile photo and a verification document,
+   and confirm both load through `/api/files/[id]` after a redeploy. This proves
+   object storage, not the local disk, is being used.
+4. Sign in, open both dashboards, and confirm locale switching.
+5. Request a password reset and confirm the email arrives (requires Resend).
+
+## 5. Scheduled jobs
+
+Vercel functions are not a job runner. The repository includes two GitHub
+Actions workflows:
+
+- `jobs-saved-search.yml` — hourly saved-search alerts.
+- `jobs-expiry.yml` — daily verification expiry.
+
+Add a repository secret **`DATABASE_URL`** containing the **direct** database
+URL (Settings → Secrets and variables → Actions). The workflows run
+`npm ci`, generate Prisma and execute the scripts. They can also be started
+manually from the Actions tab. Until the secret exists they fail fast.
+
+## 6. Domain, email and billing
+
+- Add the custom domain in Vercel, then set `APP_URL` to that exact origin and
+  redeploy so absolute links and signed file URLs match.
+- Verify the sending domain in Resend (SPF, DKIM, DMARC) before relying on
+  verification or reset emails.
+- Billing stays disabled until Stripe products, webhooks and `STRIPE_*` values
+  exist; see `docs/DEPLOYMENT.md` section 8.
+
+## 7. Operations
+
+- **Logs:** Vercel → Project → Logs. Failed emails are stored on `EmailOutbox`
+  with the provider error.
+- **Migrations:** run the direct-URL command from section 1 before deploying a
+  schema change, then redeploy.
+- **Backups:** managed PostgreSQL snapshots plus bucket versioning. The
+  `npm run db:backup` script needs `pg_dump` and is intended for operator
+  machines/CI, not the Vercel runtime.
+- **Rollback:** Vercel can promote a previous deployment; database migrations
+  are forward-only, so roll back code only when the schema is compatible.
+
+## Known deployment gaps
+
+- Reference-only seeding is not split from demo data yet.
+- The rate limiter is per process; serverless instances each keep their own
+  counters, so add edge/WAF rate limiting before heavy public traffic.
+- No CSP yet; HSTS is sent by the app.
+- Uploads have no malware scanning.

@@ -59,6 +59,7 @@ The seed dataset is **sample data**, clearly labelled in the UI where it is surf
 | `npm run db:migrate` | Create a migration during development |
 | `npm run db:seed` | Seed reference data and demo records (idempotent) |
 | `npm run db:backup` | `pg_dump` backup into `backups/` (keeps the last 14) |
+| `npm run deploy:check -- --production` | Validate production environment variables before deploying |
 | `npm run jobs:saved-search-alerts` | Notify users about new matches for their saved searches |
 | `npm run jobs:expire-verifications` | Expire documents and re-open verification past their expiry date |
 | `npm run db:studio` | Prisma Studio |
@@ -103,6 +104,7 @@ Environment variables are documented in `.env.example`. The most important:
 - `APP_URL` — public origin used in emails and absolute links.
 - `SESSION_SECRET`, `FILE_URL_SECRET` — long random values; rotate only with a plan for existing sessions/links.
 - `RESEND_API_KEY`, `EMAIL_FROM` — transactional email.
+- `STORAGE_DRIVER`, `S3_*` — `s3` object storage for Vercel; `local` disk for development.
 - `STRIPE_*` — reserved for the billing integration described in `docs/DEPLOYMENT.md`. Stripe is **not** activated: the billing screens state that payment processing is not configured and never simulate a successful payment.
 
 Platform settings can be changed in the admin console; defaults are in `src/lib/settings.ts`.
@@ -139,6 +141,7 @@ npm run test:e2e   # starts the production server itself
 ## Documentation
 
 - `docs/DEPLOYMENT.md` — production deployment, migrations, storage, email, billing status.
+- `docs/VERCEL.md` — step-by-step Vercel + managed PostgreSQL + S3/R2 deployment.
 - `docs/SECURITY.md` — authentication, authorization, file access, headers, known gaps.
 - `docs/GDPR.md` — data map, lawful bases, retention, rights handling.
 - `docs/PROGRESS.md` — implementation status and open items.

@@ -45,7 +45,7 @@ Object-level checks are done in each action, for example:
 ## File uploads and delivery
 
 - Uploads are validated by size, declared type and magic bytes before being written.
-- Files are stored under `storage/` (outside `public/`) with random names.
+- Files are stored under `storage/` (outside `public/`) with random names in development, or in a private S3-compatible bucket (`STORAGE_DRIVER=s3`) in production. The bucket is never public.
 - Delivery goes through `/api/files/[id]`, which requires either the owner, an administrator, or a valid short-lived HMAC signature (`FILE_URL_SECRET`) for the specific file and purpose.
 - Responses set `Cache-Control: private, no-store` for private documents.
 - Verification documents are never linked from public pages.

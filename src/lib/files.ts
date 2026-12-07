@@ -2,10 +2,54 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import type { FileVisibility } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 const STORAGE_ROOT = resolve(process.cwd(), "storage");
+const STORAGE_DRIVER = process.env.STORAGE_DRIVER === "s3" ? "s3" : "local";
+
+let s3Client: S3Client | null = null;
+
+function requireEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not configured`);
+  return value;
+}
+
+/** S3-compatible client (AWS S3, Cloudflare R2, B2, MinIO). */
+function s3(): S3Client {
+  s3Client ??= new S3Client({
+    region: process.env.S3_REGION || "auto",
+    endpoint: process.env.S3_ENDPOINT || undefined,
+    forcePathStyle: process.env.S3_FORCE_PATH_STYLE === "true",
+    credentials: {
+      accessKeyId: requireEnv("S3_ACCESS_KEY_ID"),
+      secretAccessKey: requireEnv("S3_SECRET_ACCESS_KEY"),
+    },
+  });
+  return s3Client;
+}
+
+async function persistObject(key: string, buffer: Buffer, contentType: string): Promise<void> {
+  if (STORAGE_DRIVER === "s3") {
+    await s3().send(
+      new PutObjectCommand({ Bucket: requireEnv("S3_BUCKET"), Key: key, Body: buffer, ContentType: contentType }),
+    );
+    return;
+  }
+
+  // Vercel functions have an ephemeral, read-only filesystem; fail loudly
+  // instead of accepting an upload that would disappear or 404 later.
+  if (process.env.VERCEL) {
+    throw new Error("STORAGE_DRIVER=s3 is required on Vercel; local disk is not persistent.");
+  }
+
+  const absolute = resolve(STORAGE_ROOT, key);
+  if (!absolute.startsWith(STORAGE_ROOT)) throw new UploadError("fileType");
+  await mkdir(resolve(absolute, ".."), { recursive: true });
+  await writeFile(absolute, buffer);
+}
 
 export type UploadPurpose = "guide_photo" | "guide_document" | "guide_cv" | "agency_logo" | "message_attachment" | "application_attachment";
 
@@ -75,10 +119,7 @@ export async function storeUpload(
 
   const extension = EXTENSIONS[sniffed] ?? "";
   const storageKey = `${rule.visibility === "PUBLIC" ? "public" : "private"}/${randomUUID()}${extension}`;
-  const absolute = resolve(STORAGE_ROOT, storageKey);
-  if (!absolute.startsWith(STORAGE_ROOT)) throw new UploadError("fileType");
-  await mkdir(resolve(absolute, ".."), { recursive: true });
-  await writeFile(absolute, buffer);
+  await persistObject(storageKey, buffer, sniffed);
 
   const created = await prisma.fileObject.create({
     data: {
@@ -103,6 +144,15 @@ export async function storeUpload(
 }
 
 export async function readStoredFile(storageKey: string): Promise<Buffer> {
+  if (STORAGE_DRIVER === "s3") {
+    const response = await s3().send(
+      new GetObjectCommand({ Bucket: requireEnv("S3_BUCKET"), Key: storageKey }),
+    );
+    const bytes = await response.Body?.transformToByteArray();
+    if (!bytes) throw new Error("Empty object body");
+    return Buffer.from(bytes);
+  }
+
   const absolute = resolve(STORAGE_ROOT, storageKey);
   if (!absolute.startsWith(STORAGE_ROOT)) throw new Error("Invalid storage key");
   return readFile(absolute);
