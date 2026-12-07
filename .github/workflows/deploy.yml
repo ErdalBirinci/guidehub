@@ -60,25 +60,25 @@ jobs:
           # "***" and the real cause is easy to miss. Name each failure instead.
           case "$token" in
             "")
-              echo "::error::VERCEL_TOKEN is empty. Add the token value in Settings > Secrets and variables > Actions (see docs/VERCEL.md section 4)."
+              echo "::error::The deployment token secret is empty. Add it in Settings > Secrets and variables > Actions (see docs/VERCEL.md section 4)."
               exit 1
               ;;
             *"***"*)
-              echo "::error::VERCEL_TOKEN holds a masked placeholder, not a token. Create a token at https://vercel.com/account/tokens and store the actual value."
+              echo "::error::The deployment token secret holds a masked placeholder instead of a real token. Create one at https://vercel.com/account/tokens and store the actual value."
               exit 1
               ;;
             *"VERCEL_TOKEN"*)
-              echo "::error::VERCEL_TOKEN holds the variable name, not a token value. Copy the token string from https://vercel.com/account/tokens."
+              echo "::error::The deployment token secret holds its own variable name instead of a token value. Copy the token string from https://vercel.com/account/tokens."
               exit 1
               ;;
           esac
           if printf '%s' "$token" | grep -q '[[:space:]]' || [ "${#token}" -lt 16 ]; then
-            echo "::error::VERCEL_TOKEN does not look like a Vercel token (expected at least 16 characters without whitespace). Create one at https://vercel.com/account/tokens."
+            echo "::error::The deployment token secret does not look like a Vercel token (expected at least 16 characters without whitespace). Create one at https://vercel.com/account/tokens."
             exit 1
           fi
           if ! whoami_output=$(npx --yes vercel@68.7.0 whoami --token "$token" 2>&1); then
             printf '%s\n' "$whoami_output"
-            echo "::error::Vercel rejected VERCEL_TOKEN (whoami failed). Create a new token at https://vercel.com/account/tokens scoped to team erdalbirincis-projects."
+            echo "::error::Vercel rejected the deployment token (whoami failed). Create a new token at https://vercel.com/account/tokens scoped to team erdalbirincis-projects."
             exit 1
           fi
           printf '%s\n' "$whoami_output"
