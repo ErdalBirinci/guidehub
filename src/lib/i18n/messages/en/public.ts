@@ -23,6 +23,13 @@ export const publicCopy = {
   "home.search.anyLanguage": "Any language",
   "home.search.anyType": "Any guide type",
 
+  "home.destinations.eyebrow": "Destinations",
+  "home.destinations.title": "Where our guides work.",
+  "home.destinations.body":
+    "From Helsinki's harbour to the fells of Lapland and the old towns of the Baltic — browse guides by the city they know best.",
+  "home.destinations.cta": "See all destinations",
+  "home.destinations.imageAlt": "Guided tour in {city}",
+
   "home.agencies.eyebrow": "For travel agencies",
   "home.agencies.title": "Staff every tour with confidence.",
   "home.agencies.body":
@@ -32,6 +39,7 @@ export const publicCopy = {
   "home.agencies.bullet3": "Compare proposals side by side and send formal offers",
   "home.agencies.bullet4": "Rate guides after completed assignments",
   "home.agencies.cta": "Explore the agency workspace",
+  "home.agencies.imageAlt": "A guide leading a small group through a museum",
 
   "home.guides.eyebrow": "For guides",
   "home.guides.title": "Your professional profile, working for you.",
@@ -42,6 +50,7 @@ export const publicCopy = {
   "home.guides.bullet3": "A calendar that prevents double bookings",
   "home.guides.bullet4": "0% commission on your guide earnings",
   "home.guides.cta": "Create your guide profile",
+  "home.guides.imageAlt": "A tour guide with a notebook at the harbour",
 
   "home.compare.eyebrow": "Why a marketplace",
   "home.compare.title": "Replace scattered recruiting with one structured workflow.",

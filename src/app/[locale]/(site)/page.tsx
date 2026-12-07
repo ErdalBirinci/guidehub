@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslator, isLocale } from "@/lib/i18n";
@@ -8,6 +9,13 @@ import { getSettings } from "@/lib/settings";
 import { SectionHeading, Badge, ButtonLink, Stars } from "@/components/ui/primitives";
 import { GuideCard } from "@/components/domain/guide-card";
 import { formatMoney } from "@/lib/money";
+
+const DESTINATION_IMAGES = [
+  { slug: "helsinki", image: "/images/destination-helsinki.jpg" },
+  { slug: "rovaniemi", image: "/images/destination-rovaniemi.jpg" },
+  { slug: "tallinn", image: "/images/destination-tallinn.jpg" },
+  { slug: "istanbul", image: "/images/destination-istanbul.jpg" },
+] as const;
 
 export async function generateMetadata({
   params,
@@ -42,18 +50,31 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const guidePlans = plans.filter((plan) => plan.audience === "GUIDE");
   const agencyPlans = plans.filter((plan) => plan.audience === "AGENCY");
   const promoCapacity = Number(settings["promotion.first200.capacity"] ?? 200);
+  const destinations = DESTINATION_IMAGES.flatMap((entry) => {
+    const city = cities.find((row) => row.slug === entry.slug);
+    return city ? [{ ...entry, city }] : [];
+  });
 
   return (
     <>
       {/* Hero */}
       <section className="relative overflow-hidden bg-petrol-950 text-white">
+        <Image
+          src="/images/hero-helsinki.jpg"
+          alt=""
+          aria-hidden="true"
+          fill
+          priority
+          sizes="100vw"
+          className="select-none object-cover object-[65%_center]"
+        />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-70"
-          style={{
-            background:
-              "radial-gradient(60% 80% at 85% 0%, rgba(20,184,166,0.28) 0%, transparent 60%), radial-gradient(45% 60% at 15% 100%, rgba(249,115,22,0.16) 0%, transparent 65%)",
-          }}
+          className="absolute inset-0 bg-gradient-to-r from-petrol-950/95 via-petrol-950/75 to-petrol-950/20"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-petrol-950/70 via-transparent to-petrol-950/25"
         />
         <div className="container-page relative grid gap-10 pb-14 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:items-start lg:pb-20 lg:pt-20">
           <div>
@@ -187,6 +208,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <section className="py-16 lg:py-20">
         <div className="container-page grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-white p-7 shadow-[var(--shadow-card)]">
+            <div className="relative -mx-7 -mt-7 mb-6 aspect-[16/9] overflow-hidden rounded-t-2xl bg-sand">
+              <Image
+                src="/images/for-agencies.jpg"
+                alt={t("home.agencies.imageAlt")}
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-petrol-500">
               {t("home.agencies.eyebrow")}
             </p>
@@ -215,6 +245,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           </div>
 
           <div className="rounded-2xl border border-petrol-800 bg-petrol-900 p-7 text-white">
+            <div className="relative -mx-7 -mt-7 mb-6 aspect-[16/9] overflow-hidden rounded-t-2xl bg-petrol-800">
+              <Image
+                src="/images/for-guides.jpg"
+                alt={t("home.guides.imageAlt")}
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
+            </div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-turquoise-300">
               {t("home.guides.eyebrow")}
             </p>
@@ -240,6 +279,53 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 {t("home.guides.cta")}
               </ButtonLink>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Destinations */}
+      <section className="border-t border-line bg-white py-16 lg:py-20">
+        <div className="container-page">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading
+              eyebrow={t("home.destinations.eyebrow")}
+              title={t("home.destinations.title")}
+              description={t("home.destinations.body")}
+            />
+            <ButtonLink href={`/${locale}/guides`} variant="outline">
+              {t("home.destinations.cta")}
+            </ButtonLink>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {destinations.map(({ city, image }) => {
+              const name = locale === "tr" ? city.nameTr : city.nameEn;
+              const country = locale === "tr" ? city.country.nameTr : city.country.nameEn;
+              return (
+                <Link
+                  key={city.id}
+                  href={`/${locale}/guides?city=${city.id}`}
+                  className="group relative overflow-hidden rounded-xl border border-line shadow-[var(--shadow-card)]"
+                >
+                  <div className="relative aspect-[4/3]">
+                    <Image
+                      src={image}
+                      alt={t("home.destinations.imageAlt", { city: name })}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-petrol-950/90 via-petrol-950/25 to-transparent"
+                    />
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 p-4">
+                    <p className="text-base font-semibold text-white">{name}</p>
+                    <p className="text-xs text-petrol-200">{country}</p>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -496,7 +582,19 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* Final CTA */}
       <section className="pb-20">
         <div className="container-page">
-          <div className="rounded-2xl bg-petrol-800 p-8 text-center sm:p-12">
+          <div className="relative isolate overflow-hidden rounded-2xl bg-petrol-800 p-8 text-center sm:p-12">
+            <Image
+              src="/images/cta-archipelago.jpg"
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="100vw"
+              className="-z-10 object-cover"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 -z-10 bg-gradient-to-t from-petrol-950/95 via-petrol-950/80 to-petrol-900/60"
+            />
             <h2 className="text-2xl font-semibold text-white sm:text-3xl">{t("home.cta.title")}</h2>
             <p className="mx-auto mt-3 max-w-xl text-sm text-petrol-100">{t("home.cta.body")}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">

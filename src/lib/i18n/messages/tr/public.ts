@@ -23,6 +23,12 @@ export const publicCopy: Record<keyof typeof enPublic, string> = {
   "home.search.submit": "Rehber ara",
   "home.search.anyDestination": "Tüm destinasyonlar",
   "home.search.anyLanguage": "Tüm diller",
+  "home.destinations.eyebrow": "Destinasyonlar",
+  "home.destinations.title": "Rehberlerimizin çalıştığı şehirler.",
+  "home.destinations.body":
+    "Helsinki limanından Lapland'ın tepelerine, Baltık'ın eski şehirlerine — rehberleri en iyi bildikleri şehre göre keşfedin.",
+  "home.destinations.cta": "Tüm destinasyonlar",
+  "home.destinations.imageAlt": "{city} şehir turu",
   "home.search.anyType": "Tüm rehber türleri",
 
   "home.agencies.eyebrow": "Seyahat acenteleri için",
@@ -34,6 +40,7 @@ export const publicCopy: Record<keyof typeof enPublic, string> = {
   "home.agencies.bullet3": "Teklifleri yan yana karşılaştırın ve resmî teklif gönderin",
   "home.agencies.bullet4": "Tamamlanan görevlerden sonra rehberi değerlendirin",
   "home.agencies.cta": "Acente panelini keşfedin",
+  "home.agencies.imageAlt": "Müzede küçük bir gruba rehberlik eden tur rehberi",
 
   "home.guides.eyebrow": "Rehberler için",
   "home.guides.title": "Profesyonel profiliniz sizin için çalışsın.",
@@ -44,6 +51,7 @@ export const publicCopy: Record<keyof typeof enPublic, string> = {
   "home.guides.bullet3": "Çift rezervasyonu önleyen bir takvim",
   "home.guides.bullet4": "Rehber kazançlarınızdan %0 komisyon",
   "home.guides.cta": "Rehber profilinizi oluşturun",
+  "home.guides.imageAlt": "Limanda not defteriyle tur rehberi",
 
   "home.compare.eyebrow": "Neden pazar yeri",
   "home.compare.title": "Dağınık rehber bulmayı tek bir düzenli akışla değiştirin.",
