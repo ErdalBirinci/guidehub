@@ -1,0 +1,99 @@
+name: Deploy production
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy to Vercel
+    # Defense in depth: workflow_run.branches already filters to main, but
+    # require the completed run itself to be a successful push from this
+    # repository. PR and fork CI runs must never reach the production token.
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Check out tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Check deployment configuration
+        run: |
+          for name in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not configured. See docs/VERCEL.md section 4."
+              exit 1
+            fi
+          done
+
+      - name: Deploy tested commit
+        id: deploy
+        run: |
+          set -euo pipefail
+          # Deploy without .git. The token already authorizes the deployment,
+          # but Vercel rejects this repository's commit author metadata when
+          # the Vercel account has no linked GitHub identity.
+          deploy_dir="$RUNNER_TEMP/vercel-deploy"
+          rm -rf "$deploy_dir"
+          mkdir -p "$deploy_dir"
+          git archive --format=tar HEAD | tar -x -C "$deploy_dir"
+          cd "$deploy_dir"
+          output=$(npx --yes vercel@68.7.0 deploy --prod --yes \
+            --project "$VERCEL_PROJECT_ID" --token "$VERCEL_TOKEN" --json)
+          printf '%s\n' "$output"
+          url=$(printf '%s\n' "$output" | node -e '
+            let raw = "";
+            process.stdin.on("data", (chunk) => (raw += chunk));
+            process.stdin.on("end", () => {
+              const data = JSON.parse(raw);
+              if (!data.url) process.exit(1);
+              console.log(data.url.startsWith("http") ? data.url : `https://${data.url}`);
+            });
+          ')
+          if [ -z "$url" ]; then
+            echo "::error::Could not read the deployment URL from vercel deploy --json output."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Verify health endpoint
+        run: |
+          curl --fail --silent --show-error \
+            --retry 12 --retry-delay 5 --retry-all-errors \
+            "${{ steps.deploy.outputs.url }}/api/health"
+
+      - name: Summarize
+        run: |
+          {
+            echo "### Production deployment"
+            echo ""
+            echo "- Commit: \`${{ github.event.workflow_run.head_sha || github.sha }}\`"
+            echo "- URL: ${{ steps.deploy.outputs.url }}"
+            echo "- Health: \`/api/health\` returned 2xx"
+          } >> "$GITHUB_STEP_SUMMARY"

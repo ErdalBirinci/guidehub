@@ -118,6 +118,45 @@ npm run deploy:check -- --production
 4. Sign in, open both dashboards, and confirm locale switching.
 5. Request a password reset and confirm the email arrives (requires Resend).
 
+### GitHub Actions ile otomatik dağıtım (Git bağlantısı olmadan)
+
+Vercel projesini GitHub deposuna bağlamak yerine, `.github/workflows/deploy.yml`
+CI başarılı olduktan sonra test edilen commit'i Vercel'e dağıtır. Bu yol, Vercel
+hesabında GitHub OAuth bağlantısı yoksa da çalışır ve yalnızca bir Vercel erişim
+token'ı gerektirir.
+
+1. <https://vercel.com/account/tokens> → **Create Token**. Ad olarak
+   `guidehub-github-actions` seçin, takım kapsamını `erdalbirincis-projects`
+   yapın ve bir son kullanma tarihi belirleyin.
+2. Token'ı bir kez kopyalayın ve GitHub deposuna secret olarak ekleyin:
+
+```bash
+gh secret set VERCEL_TOKEN --repo ErdalBirinci/guidehub
+```
+
+3. Proje kimliklerini repository variable olarak tanımlayın (bu değerler gizli
+değildir, `.vercel/project.json` içinden gelir):
+
+```bash
+gh variable set VERCEL_ORG_ID --repo ErdalBirinci/guidehub --body team_NtpyusucTyllalAGFAxqKZfW
+gh variable set VERCEL_PROJECT_ID --repo ErdalBirinci/guidehub --body prj_skUcArNTNR0cn91zC013Br1qsYiO
+```
+
+4. `main` dalına push edin. CI tamamlandığında `Deploy production` workflow'u
+   `vercel deploy --prod --project <proje-id> --json` çalıştırır; dağıtım URL'si
+   JSON çıktısındaki `url` alanından alınır, derleme Vercel'de yapılır ve
+   ardından bu URL'deki `/api/health` endpoint'i kontrol edilir. Workflow yalnızca `main` dalına yapılan push sonrası başarılı CI
+   çalışmasıyla tetiklenir; PR ve fork CI'ları production dağıtımı başlatmaz.
+
+   Dağıtım, `.git` içermeyen bir `git archive` kopyasından yapılır. Bunun nedeni
+   Vercel CLI'ın normal checkout'ta commit yazarı metadata'sı göndermesi ve bu
+   hesapta `TEAM_ACCESS_REQUIRED` hatasına yol açmasıdır; token, dağıtımı zaten
+   yetkilendirir.
+
+Token yalnızca dağıtım içindir; repoya commit etmeyin. Sızma şüphesinde Vercel
+→ Account Settings → Tokens üzerinden iptal edip yeni token oluşturun ve
+`gh secret set VERCEL_TOKEN` ile değiştirin.
+
 ## 5. Scheduled jobs
 
 Vercel functions are not a job runner. The repository includes two GitHub
