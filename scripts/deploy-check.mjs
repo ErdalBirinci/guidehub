@@ -91,9 +91,13 @@ if (storageDriver === "s3") {
   if (optional("S3_REGION") === "auto" && !optional("S3_ENDPOINT")) {
     warnings.push("S3_REGION=auto usually needs S3_ENDPOINT (R2/MinIO)");
   }
+} else if (storageDriver === "vercel-blob") {
+  if (!optional("BLOB_STORE_ID") && !optional("BLOB_READ_WRITE_TOKEN")) {
+    failures.push("BLOB_STORE_ID or BLOB_READ_WRITE_TOKEN is required for STORAGE_DRIVER=vercel-blob");
+  }
 } else if (production || process.env.VERCEL) {
   failures.push(
-    "STORAGE_DRIVER must be s3 on Vercel: local disk is ephemeral and read-only, so uploads would fail",
+    "STORAGE_DRIVER must be s3 or vercel-blob on Vercel: local disk is ephemeral and read-only, so uploads would fail",
   );
 }
 

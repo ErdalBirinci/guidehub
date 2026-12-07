@@ -3,11 +3,17 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { get as getBlob, put as putBlob } from "@vercel/blob";
 import type { FileVisibility } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 const STORAGE_ROOT = resolve(process.cwd(), "storage");
-const STORAGE_DRIVER = process.env.STORAGE_DRIVER === "s3" ? "s3" : "local";
+const STORAGE_DRIVER =
+  process.env.STORAGE_DRIVER === "s3"
+    ? "s3"
+    : process.env.STORAGE_DRIVER === "vercel-blob"
+      ? "vercel-blob"
+      : "local";
 
 let s3Client: S3Client | null = null;
 
@@ -32,6 +38,12 @@ function s3(): S3Client {
 }
 
 async function persistObject(key: string, buffer: Buffer, contentType: string): Promise<void> {
+  if (STORAGE_DRIVER === "vercel-blob") {
+    // Private store: authenticated reads only, via the SDK's OIDC credentials.
+    await putBlob(key, buffer, { access: "private", addRandomSuffix: false, contentType });
+    return;
+  }
+
   if (STORAGE_DRIVER === "s3") {
     await s3().send(
       new PutObjectCommand({ Bucket: requireEnv("S3_BUCKET"), Key: key, Body: buffer, ContentType: contentType }),
@@ -144,6 +156,12 @@ export async function storeUpload(
 }
 
 export async function readStoredFile(storageKey: string): Promise<Buffer> {
+  if (STORAGE_DRIVER === "vercel-blob") {
+    const result = await getBlob(storageKey, { access: "private" });
+    if (!result) throw new Error(`Stored file ${storageKey} not found`);
+    return Buffer.from(await new Response(result.stream).arrayBuffer());
+  }
+
   if (STORAGE_DRIVER === "s3") {
     const response = await s3().send(
       new GetObjectCommand({ Bucket: requireEnv("S3_BUCKET"), Key: storageKey }),

@@ -105,7 +105,7 @@ Environment variables are documented in `.env.example`. The most important:
 - `APP_URL` — public origin used in emails and absolute links.
 - `SESSION_SECRET`, `FILE_URL_SECRET` — long random values; rotate only with a plan for existing sessions/links.
 - `RESEND_API_KEY`, `EMAIL_FROM` — transactional email.
-- `STORAGE_DRIVER`, `S3_*` — `s3` object storage for Vercel; `local` disk for development.
+- `STORAGE_DRIVER` — `local` for development, `vercel-blob` or `s3` for production; S3 also needs the `S3_*` values.
 - `STRIPE_*` — reserved for the billing integration described in `docs/DEPLOYMENT.md`. Stripe is **not** activated: the billing screens state that payment processing is not configured and never simulate a successful payment.
 
 Platform settings can be changed in the admin console; defaults are in `src/lib/settings.ts`.

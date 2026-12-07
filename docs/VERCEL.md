@@ -41,11 +41,22 @@ a demo environment.
 
 ## 2. Object storage
 
-Create a private bucket on Cloudflare R2, AWS S3, Backblaze B2 or MinIO. The
-bucket must not be public: files are streamed through `/api/files/[id]` after
-the ownership/signature check.
+Choose one of two options. The store must be private either way: files are
+streamed through `/api/files/[id]` only after the ownership/signature check.
 
-Example for Cloudflare R2:
+**Vercel Blob (fastest, no external account):**
+
+```bash
+vercel storage create guidehub-files --type blob --access private
+vercel storage connect guidehub-files --yes
+# then set STORAGE_DRIVER=vercel-blob
+```
+
+Connected stores use OIDC: Vercel injects `BLOB_STORE_ID` and a rotating token,
+so there is no static secret to manage. The app uses `put()`/`get()` from
+`@vercel/blob` with `access: "private"`.
+
+**S3-compatible bucket (Cloudflare R2, AWS S3, B2, MinIO):**
 
 ```
 STORAGE_DRIVER=s3
@@ -76,8 +87,9 @@ it `false`.
 | `APP_URL` | yes | Exact HTTPS origin, no trailing slash |
 | `SESSION_SECRET` | yes | 48+ random bytes, base64url |
 | `FILE_URL_SECRET` | yes | Separate 48+ random bytes |
-| `STORAGE_DRIVER` | yes | `s3` on Vercel |
-| `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | yes | Bucket and credentials |
+| `STORAGE_DRIVER` | yes | `vercel-blob` (connected store) or `s3` |
+| `BLOB_STORE_ID` | Blob | Injected automatically when a Blob store is connected |
+| `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | S3 only | Bucket and credentials |
 | `S3_ENDPOINT`, `S3_FORCE_PATH_STYLE` | R2/MinIO | Endpoint and path-style addressing |
 | `RESEND_API_KEY`, `EMAIL_FROM` | recommended | Without them verification/reset emails are only written to the outbox |
 | `STRIPE_*` | optional | Billing remains disabled while empty |

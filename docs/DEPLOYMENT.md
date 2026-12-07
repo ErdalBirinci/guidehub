@@ -80,7 +80,7 @@ Documents are written to `storage/` and served through `/api/files/[id]`, never 
 - include it in backups;
 - restrict filesystem permissions to the app user.
 
-For multi-instance deployments set `STORAGE_DRIVER=s3` and the `S3_*` variables; `src/lib/files.ts` supports S3-compatible buckets (AWS S3, Cloudflare R2, B2, MinIO) and keeps the same authorization checks. Do not make the bucket public: files are streamed only after the ownership/signature check. Vercel requires this because its functions have an ephemeral filesystem; see `docs/VERCEL.md`.
+For multi-instance deployments set `STORAGE_DRIVER=s3` with the `S3_*` variables, or `STORAGE_DRIVER=vercel-blob` with a connected Vercel Blob store; `src/lib/files.ts` supports S3-compatible buckets (AWS S3, Cloudflare R2, B2, MinIO) and keeps the same authorization checks. Do not make the bucket public: files are streamed only after the ownership/signature check. Vercel requires this because its functions have an ephemeral filesystem; see `docs/VERCEL.md`.
 
 ## 7. Email
 

@@ -1,0 +1,4 @@
+# Deploy from the working tree only: without .git, Vercel does not attach a
+# commit author to CLI deployments (avoids TEAM_ACCESS_REQUIRED blocks when the
+# GitHub author is not a Vercel team member).
+.git

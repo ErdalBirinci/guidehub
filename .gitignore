@@ -17,3 +17,6 @@ playwright-report/
 coverage/
 next-env.d.ts
 tsconfig.tsbuildinfo
+
+.vercel
+.env*
