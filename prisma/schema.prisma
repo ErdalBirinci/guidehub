@@ -1,0 +1,1246 @@
+// GuideHub.fi — relational schema (PostgreSQL)
+// Money is stored as integer minor units (cents). Commission rates are basis points.
+// Nothing financial is ever stored as a float.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum Role {
+  GUIDE
+  AGENCY
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  DELETED
+}
+
+enum GuideType {
+  LICENSED_GUIDE
+  TOUR_LEADER
+  LOCAL_GUIDE
+  DRIVER_GUIDE
+  LOCAL_EXPERT
+}
+
+enum Proficiency {
+  NATIVE
+  FLUENT
+  PROFESSIONAL
+  INTERMEDIATE
+  BASIC
+}
+
+enum VerificationStatus {
+  NOT_SUBMITTED
+  PENDING
+  APPROVED
+  REJECTED
+  ADDITIONAL_INFO_REQUIRED
+  EXPIRED
+}
+
+enum VerificationBadge {
+  VERIFIED_PROFILE
+  LICENSED_GUIDE
+  LOCAL_EXPERT
+  TOUR_LEADER
+}
+
+enum DocumentType {
+  GUIDE_LICENSE
+  PROFESSIONAL_ID
+  CERTIFICATE
+  EXPERIENCE_LETTER
+  INSURANCE
+  OTHER
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  ADDITIONAL_INFO_REQUIRED
+  EXPIRED
+}
+
+enum AvailabilityType {
+  AVAILABLE
+  UNAVAILABLE
+}
+
+enum AgencyType {
+  TOUR_OPERATOR
+  INCOMING_DMC
+  GROUP_TRAVEL
+  MICE
+  CRUISE_EXCURSION
+  CORPORATE
+  OTHER
+}
+
+enum AgencyVerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+enum AgencyMemberRole {
+  OWNER
+  ADMIN
+  OPERATIONS
+  BOOKING
+  STAFF
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_APPROVAL
+  PUBLISHED
+  PAUSED
+  CLOSED
+  EXPIRED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  VIEWED
+  SHORTLISTED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum OfferStatus {
+  DRAFT
+  SENT
+  VIEWED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum AssignmentStatus {
+  DRAFT
+  OFFERED
+  ACCEPTED
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  DECLINED
+  CANCELLED
+  DISPUTED
+}
+
+enum ReviewDirection {
+  AGENCY_TO_GUIDE
+  GUIDE_TO_AGENCY
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  FLAGGED
+  HIDDEN
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELED
+  EXPIRED
+  PAUSED
+}
+
+enum PlanAudience {
+  GUIDE
+  AGENCY
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentType {
+  SUBSCRIPTION
+  COMMISSION
+  MANUAL
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN
+  PAID
+  VOID
+  UNCOLLECTIBLE
+}
+
+enum CommissionStatus {
+  PENDING
+  INVOICED
+  PAID
+  WAIVED
+  REFUNDED
+  DISPUTED
+}
+
+enum NotificationType {
+  WELCOME
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  GUIDE_VERIFICATION_SUBMITTED
+  GUIDE_VERIFICATION_APPROVED
+  GUIDE_VERIFICATION_REJECTED
+  AGENCY_VERIFICATION_SUBMITTED
+  AGENCY_VERIFICATION_APPROVED
+  AGENCY_VERIFICATION_REJECTED
+  NEW_APPLICATION
+  APPLICATION_ACCEPTED
+  APPLICATION_REJECTED
+  NEW_INVITATION
+  NEW_OFFER
+  OFFER_ACCEPTED
+  OFFER_REJECTED
+  NEW_MESSAGE
+  ASSIGNMENT_CONFIRMED
+  ASSIGNMENT_CANCELLED
+  ASSIGNMENT_UPCOMING
+  REVIEW_REQUEST
+  REVIEW_RECEIVED
+  SUBSCRIPTION_RENEWED
+  PAYMENT_FAILED
+  SUBSCRIPTION_CANCELED
+  LISTING_PUBLISHED
+  SYSTEM
+}
+
+enum ReportTargetType {
+  USER
+  GUIDE_PROFILE
+  AGENCY
+  LISTING
+  MESSAGE
+  REVIEW
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+enum SupportTicketStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+enum FileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum TokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum ConversationStatus {
+  OPEN
+  ARCHIVED
+  BLOCKED
+}
+
+enum SavedSearchAudience {
+  AGENCY
+  GUIDE
+}
+
+// ---------------------------------------------------------------------------
+// Identity and access
+// ---------------------------------------------------------------------------
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  passwordHash  String
+  role          Role
+  status        AccountStatus @default(ACTIVE)
+  firstName     String
+  lastName      String
+  phone         String?
+  locale        String        @default("en")
+  emailVerifiedAt DateTime?
+  lastLoginAt   DateTime?
+  failedLoginCount Int        @default(0)
+  lockedUntil   DateTime?
+  avatarFileId  String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+
+  guideProfile        GuideProfile?
+  ownedAgencies       Agency[]              @relation("AgencyOwner")
+  agencyMemberships   AgencyMember[]
+  sessions            Session[]
+  tokens              Token[]
+  sentMessages        Message[]
+  notifications       Notification[]
+  notificationPreference NotificationPreference?
+  auditLogs           AuditLog[]
+  reviewsWritten      Review[]              @relation("ReviewAuthor")
+  savedSearches       SavedSearch[]
+  files               FileObject[]          @relation("FileOwner")
+  reportsFiled        Report[]              @relation("ReportReporter")
+  reportsHandled      Report[]              @relation("ReportHandler")
+  supportTickets      SupportTicket[]
+  offersCreated       Offer[]               @relation("OfferCreator")
+  listingsCreated     JobListing[]          @relation("ListingCreator")
+  promotionClaim      PromotionClaim?
+  guideVerificationsGiven GuideVerification[]
+  subscriptions       Subscription[]
+  invoices            Invoice[]
+  emailOutbox         EmailOutbox[]
+
+  @@index([role, status])
+  @@index([createdAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  ipAddress String?
+  userAgent String?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Token {
+  id        String    @id @default(cuid())
+  type      TokenType
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, type])
+}
+
+// ---------------------------------------------------------------------------
+// Reference data
+// ---------------------------------------------------------------------------
+
+model Country {
+  code     String  @id // ISO 3166-1 alpha-2
+  nameEn   String
+  nameTr   String
+  isActive Boolean @default(true)
+  sortOrder Int    @default(0)
+
+  cities        City[]
+  agencies      Agency[]
+  listings      JobListing[]
+}
+
+model City {
+  id        String  @id @default(cuid())
+  countryCode String
+  country   Country @relation(fields: [countryCode], references: [code])
+  nameEn    String
+  nameTr    String
+  slug      String
+  aliases   String[] @default([])
+  isActive  Boolean @default(true)
+  latitude  Float?
+  longitude Float?
+
+  guideProfiles     GuideProfile[]
+  agencies          Agency[]
+  guideDestinations GuideDestination[]
+  agencyDestinations AgencyDestination[]
+  listings          JobListing[]
+  offers            Offer[]
+
+  @@unique([countryCode, slug])
+  @@index([countryCode, isActive])
+}
+
+model Language {
+  code       String  @id // BCP-47 primary subtag, e.g. "fi"
+  nameNative String
+  nameEn     String
+  nameTr     String
+  isActive   Boolean @default(true)
+  sortOrder  Int     @default(0)
+
+  guideLanguages GuideLanguage[]
+  jobLanguages   JobLanguage[]
+}
+
+model ExpertiseCategory {
+  id       String  @id @default(cuid())
+  slug     String  @unique
+  nameEn   String
+  nameTr   String
+  isActive Boolean @default(true)
+  sortOrder Int    @default(0)
+
+  guideExpertise GuideExpertise[]
+  jobExpertise   JobExpertise[]
+}
+
+// ---------------------------------------------------------------------------
+// Guides
+// ---------------------------------------------------------------------------
+
+model GuideProfile {
+  id                 String             @id @default(cuid())
+  userId             String             @unique
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName        String
+  headline           String?
+  professionalTitle  String?
+  bio                String?            @db.Text
+  guideType          GuideType?
+  yearsExperience    Int?
+  dailyRateCents     Int?
+  halfDayRateCents   Int?
+  hourlyRateCents    Int?
+  currency           String             @default("EUR")
+  maxGroupSize       Int?
+  baseCityId         String?
+  baseCity           City?              @relation(fields: [baseCityId], references: [id])
+  photoFileId        String?
+  photo              FileObject?        @relation("GuidePhoto", fields: [photoFileId], references: [id])
+  cvFileId           String?
+  cv                 FileObject?        @relation("GuideCv", fields: [cvFileId], references: [id])
+  isPublic           Boolean            @default(true)
+  verificationStatus VerificationStatus @default(NOT_SUBMITTED)
+  verificationSubmittedAt DateTime?
+  verifiedAt         DateTime?
+  badges             VerificationBadge[] @default([])
+  featuredUntil      DateTime?
+  visibleInSearch    Boolean            @default(true)
+  demoData           Boolean            @default(false)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  languages       GuideLanguage[]
+  expertise       GuideExpertise[]
+  destinations    GuideDestination[]
+  documents       GuideDocument[]
+  verifications   GuideVerification[]
+  availability    AvailabilityBlock[]
+  availabilityRules AvailabilityRule[]
+  favorites       Favorite[]
+  applications    Application[]
+  offers          Offer[]
+  assignments     Assignment[]
+  reviews         Review[]             @relation("ReviewSubjectGuide")
+  conversations   Conversation[]
+
+  @@index([verificationStatus, visibleInSearch])
+  @@index([dailyRateCents])
+  @@index([guideType])
+}
+
+model GuideLanguage {
+  id             String      @id @default(cuid())
+  guideProfileId String
+  guideProfile   GuideProfile @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  languageCode   String
+  language       Language    @relation(fields: [languageCode], references: [code])
+  proficiency    Proficiency @default(PROFESSIONAL)
+
+  @@unique([guideProfileId, languageCode])
+  @@index([languageCode])
+}
+
+model GuideExpertise {
+  id             String            @id @default(cuid())
+  guideProfileId String
+  guideProfile   GuideProfile      @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  categoryId     String
+  category       ExpertiseCategory @relation(fields: [categoryId], references: [id])
+
+  @@unique([guideProfileId, categoryId])
+  @@index([categoryId])
+}
+
+model GuideDestination {
+  id             String       @id @default(cuid())
+  guideProfileId String
+  guideProfile   GuideProfile @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  cityId         String
+  city           City         @relation(fields: [cityId], references: [id])
+
+  @@unique([guideProfileId, cityId])
+  @@index([cityId])
+}
+
+model AvailabilityBlock {
+  id             String           @id @default(cuid())
+  guideProfileId String
+  guideProfile   GuideProfile     @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  startDate      DateTime         @db.Date
+  endDate        DateTime         @db.Date
+  type           AvailabilityType
+  note           String?
+  createdAt      DateTime         @default(now())
+
+  @@index([guideProfileId, startDate, endDate])
+}
+
+/// Recurring weekly availability, e.g. "every Saturday is unavailable".
+model AvailabilityRule {
+  id             String           @id @default(cuid())
+  guideProfileId String
+  guideProfile   GuideProfile     @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  weekday        Int // 0 = Sunday … 6 = Saturday
+  type           AvailabilityType
+  note           String?
+
+  @@unique([guideProfileId, weekday])
+}
+
+// ---------------------------------------------------------------------------
+// Documents and verification
+// ---------------------------------------------------------------------------
+
+model FileObject {
+  id           String         @id @default(cuid())
+  storageKey   String         @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  checksum     String?
+  visibility   FileVisibility @default(PRIVATE)
+  purpose      String
+  ownerUserId  String?
+  owner        User?          @relation("FileOwner", fields: [ownerUserId], references: [id])
+  createdAt    DateTime       @default(now())
+  deletedAt    DateTime?
+
+  guideDocuments GuideDocument[]
+
+  messageAttachments MessageAttachment[]
+  agencyLogo     Agency[]     @relation("AgencyLogo")
+  guidePhoto     GuideProfile[] @relation("GuidePhoto")
+  guideCv        GuideProfile[] @relation("GuideCv")
+  attachments    Attachment[]
+
+  @@index([ownerUserId])
+}
+
+model GuideDocument {
+  id             String         @id @default(cuid())
+  guideProfileId String
+  guideProfile   GuideProfile   @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  fileId         String
+  file           FileObject     @relation(fields: [fileId], references: [id])
+  type           DocumentType
+  status         DocumentStatus @default(PENDING)
+  issuedBy       String?
+  expiresAt      DateTime?      @db.Date
+  reviewedById   String?
+  reviewedBy     GuideVerification? @relation("DocumentVerification")
+  reviewNotes    String?        @db.Text
+  internalNotes  String?        @db.Text
+  reviewedAt     DateTime?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([guideProfileId, status])
+}
+
+/// Immutable history of verification decisions (audit trail for trust badges).
+model GuideVerification {
+  id             String             @id @default(cuid())
+  guideProfileId String
+  guideProfile   GuideProfile       @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  status         VerificationStatus
+  badge          VerificationBadge?
+  documentId     String?            @unique
+  document       GuideDocument?     @relation("DocumentVerification", fields: [documentId], references: [id])
+  reviewerId     String?
+  reviewer       User?              @relation(fields: [reviewerId], references: [id])
+  notes          String?            @db.Text
+  createdAt      DateTime           @default(now())
+
+  @@index([guideProfileId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Agencies
+// ---------------------------------------------------------------------------
+
+model Agency {
+  id                 String                 @id @default(cuid())
+  name               String
+  slug               String                 @unique
+  ownerUserId        String
+  owner              User                   @relation("AgencyOwner", fields: [ownerUserId], references: [id])
+  countryCode        String
+  country            Country                @relation(fields: [countryCode], references: [code])
+  cityId             String?
+  city               City?                  @relation(fields: [cityId], references: [id])
+  registrationNumber String?
+  website            String?
+  email              String
+  phone              String?
+  description        String?                @db.Text
+  logoFileId         String?
+  logo               FileObject?            @relation("AgencyLogo", fields: [logoFileId], references: [id])
+  agencyType         AgencyType             @default(TOUR_OPERATOR)
+  customerMarkets     String[]               @default([])
+  verificationStatus AgencyVerificationStatus @default(UNVERIFIED)
+  verificationSubmittedAt DateTime?
+  verifiedAt         DateTime?
+  demoData           Boolean                @default(false)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  deletedAt          DateTime?
+
+  members       AgencyMember[]
+  destinations  AgencyDestination[]
+  verifications AgencyVerification[]
+  listings      JobListing[]
+  favorites     Favorite[]
+  offers        Offer[]
+  assignments   Assignment[]
+  reviews       Review[]             @relation("ReviewSubjectAgency")
+  conversations Conversation[]
+  subscriptions Subscription[]
+
+  @@index([verificationStatus])
+  @@index([countryCode])
+}
+
+model AgencyMember {
+  id        String           @id @default(cuid())
+  agencyId  String
+  agency    Agency           @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      AgencyMemberRole @default(STAFF)
+  createdAt DateTime         @default(now())
+
+  @@unique([agencyId, userId])
+  @@index([userId])
+}
+
+model AgencyDestination {
+  id       String @id @default(cuid())
+  agencyId String
+  agency   Agency @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  cityId   String
+  city     City   @relation(fields: [cityId], references: [id])
+
+  @@unique([agencyId, cityId])
+}
+
+model AgencyVerification {
+  id         String                 @id @default(cuid())
+  agencyId   String
+  agency     Agency                 @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  status     AgencyVerificationStatus
+  reviewerId String?
+  notes      String?                @db.Text
+  createdAt  DateTime               @default(now())
+
+  @@index([agencyId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Marketplace: listings, applications, favorites
+// ---------------------------------------------------------------------------
+
+model JobListing {
+  id                 String        @id @default(cuid())
+  agencyId           String
+  agency             Agency        @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  createdById        String?
+  createdBy          User?         @relation("ListingCreator", fields: [createdById], references: [id])
+  title              String
+  slug               String        @unique
+  countryCode        String
+  country            Country       @relation(fields: [countryCode], references: [code])
+  cityId             String
+  city               City          @relation(fields: [cityId], references: [id])
+  startDate          DateTime      @db.Date
+  endDate            DateTime      @db.Date
+  groupSize          Int
+  guideType          GuideType?
+  dailyBudgetCents   Int
+  currency           String        @default("EUR")
+  description        String        @db.Text
+  requirements       String?       @db.Text
+  applicationDeadline DateTime     @db.Date
+  publishedUntil     DateTime?
+  status             ListingStatus @default(DRAFT)
+  moderationNote     String?
+  publishedAt        DateTime?
+  closedAt           DateTime?
+  demoData           Boolean       @default(false)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  deletedAt          DateTime?
+
+  languages    JobLanguage[]
+  expertise    JobExpertise[]
+  applications Application[]
+  offers       Offer[]
+  conversations Conversation[]
+
+  @@index([status, publishedUntil])
+  @@index([cityId, startDate])
+  @@index([agencyId, status])
+}
+
+model JobLanguage {
+  id           String     @id @default(cuid())
+  listingId    String
+  listing      JobListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  languageCode String
+  language     Language   @relation(fields: [languageCode], references: [code])
+
+  @@unique([listingId, languageCode])
+}
+
+model JobExpertise {
+  id         String            @id @default(cuid())
+  listingId  String
+  listing    JobListing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   ExpertiseCategory @relation(fields: [categoryId], references: [id])
+
+  @@unique([listingId, categoryId])
+}
+
+model Application {
+  id                 String            @id @default(cuid())
+  listingId          String
+  listing            JobListing        @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  guideProfileId     String
+  guideProfile       GuideProfile      @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  coverMessage       String            @db.Text
+  requestedRateCents Int
+  availabilityConfirmed Boolean        @default(false)
+  status             ApplicationStatus @default(SUBMITTED)
+  decidedAt          DateTime?
+  decisionNote       String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  attachments Attachment[]
+  offers      Offer[]
+  conversations Conversation[]
+
+  @@unique([listingId, guideProfileId])
+  @@index([guideProfileId, status])
+  @@index([listingId, status])
+}
+
+model Attachment {
+  id            String             @id @default(cuid())
+  applicationId String?
+  application   Application?       @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  fileId        String
+  file          FileObject         @relation(fields: [fileId], references: [id])
+  createdAt     DateTime           @default(now())
+
+  @@index([applicationId])
+}
+
+model Favorite {
+  id             String       @id @default(cuid())
+  agencyId       String
+  agency         Agency       @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  guideProfileId String
+  guideProfile   GuideProfile @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([agencyId, guideProfileId])
+  @@index([guideProfileId])
+}
+
+model SavedSearch {
+  id        String            @id @default(cuid())
+  userId    String
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  audience  SavedSearchAudience
+  name      String
+  query     Json
+  createdAt DateTime          @default(now())
+
+  @@index([userId, audience])
+}
+
+// ---------------------------------------------------------------------------
+// Messaging
+// ---------------------------------------------------------------------------
+
+model Conversation {
+  id             String             @id @default(cuid())
+  agencyId       String
+  agency         Agency             @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  guideProfileId String
+  guideProfile   GuideProfile       @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  listingId      String?
+  listing        JobListing?        @relation(fields: [listingId], references: [id])
+  applicationId  String?
+  application    Application?       @relation(fields: [applicationId], references: [id])
+  status         ConversationStatus @default(OPEN)
+  lastMessageAt  DateTime           @default(now())
+  createdAt      DateTime           @default(now())
+
+  messages     Message[]
+  participants ConversationParticipant[]
+
+  @@index([agencyId, lastMessageAt])
+  @@index([guideProfileId, lastMessageAt])
+}
+
+model ConversationParticipant {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  lastReadAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@unique([conversationId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User         @relation(fields: [senderId], references: [id])
+  body           String       @db.Text
+  createdAt      DateTime     @default(now())
+  readAt         DateTime?
+  flagged        Boolean      @default(false)
+  hiddenByAdmin  Boolean      @default(false)
+
+  attachments MessageAttachment[]
+
+  @@index([conversationId, createdAt])
+}
+
+model MessageAttachment {
+  id        String   @id @default(cuid())
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  fileId    String
+  file      FileObject @relation(fields: [fileId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Offers, assignments, commission
+// ---------------------------------------------------------------------------
+
+model Offer {
+  id                 String      @id @default(cuid())
+  agencyId           String
+  agency             Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  guideProfileId     String
+  guideProfile       GuideProfile @relation(fields: [guideProfileId], references: [id], onDelete: Cascade)
+  listingId          String?
+  listing            JobListing? @relation(fields: [listingId], references: [id])
+  applicationId      String?
+  application        Application? @relation(fields: [applicationId], references: [id])
+  createdById        String?
+  createdBy          User?       @relation("OfferCreator", fields: [createdById], references: [id])
+  destinationCityId  String
+  destinationCity    City        @relation(fields: [destinationCityId], references: [id])
+  startDate          DateTime    @db.Date
+  endDate            DateTime    @db.Date
+  dailyRateCents     Int
+  totalAmountCents   Int
+  currency           String      @default("EUR")
+  serviceDescription String      @db.Text
+  conditions         String?     @db.Text
+  expiresAt          DateTime
+  status             OfferStatus @default(DRAFT)
+  sentAt             DateTime?
+  viewedAt           DateTime?
+  respondedAt        DateTime?
+  declineReason      String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  assignment Assignment?
+
+  @@index([guideProfileId, status])
+  @@index([agencyId, status])
+}
+
+model Assignment {
+  id               String           @id @default(cuid())
+  offerId          String           @unique
+  offer            Offer            @relation(fields: [offerId], references: [id])
+  agencyId         String
+  agency           Agency           @relation(fields: [agencyId], references: [id])
+  guideProfileId   String
+  guideProfile     GuideProfile     @relation(fields: [guideProfileId], references: [id])
+  startDate        DateTime         @db.Date
+  endDate          DateTime         @db.Date
+  dailyRateCents   Int
+  totalAmountCents Int
+  currency         String           @default("EUR")
+  status           AssignmentStatus @default(DRAFT)
+  acceptedAt       DateTime?
+  confirmedAt      DateTime?
+  startedAt        DateTime?
+  completedAt      DateTime?
+  cancelledAt      DateTime?
+  cancellationReason String?
+  disputedAt       DateTime?
+  disputeReason    String?          @db.Text
+  demoData         Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  reviews Review[]
+
+  @@index([guideProfileId, startDate, endDate])
+  @@index([agencyId, status])
+}
+
+model CommissionLedgerEntry {
+  id               String          @id @default(cuid())
+  assignmentId     String          @unique
+  agencyId         String
+  grossAmountCents Int
+  rateBp           Int
+  baseAmountCents  Int
+  commissionCents  Int
+  currency         String          @default("EUR")
+  agencyPlanCode   String
+  status           CommissionStatus @default(PENDING)
+  invoiceReference String?
+  notes            String?         @db.Text
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([agencyId, status])
+  @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Reviews
+// ---------------------------------------------------------------------------
+
+model Review {
+  id               String          @id @default(cuid())
+  assignmentId     String
+  assignment       Assignment      @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  direction        ReviewDirection
+  authorId         String
+  author           User            @relation("ReviewAuthor", fields: [authorId], references: [id])
+  guideProfileId   String?
+  guideProfile     GuideProfile?   @relation("ReviewSubjectGuide", fields: [guideProfileId], references: [id])
+  agencyId         String?
+  agency           Agency?         @relation("ReviewSubjectAgency", fields: [agencyId], references: [id])
+  professionalism  Int
+  punctuality      Int
+  communication    Int
+  languageSkill    Int
+  localKnowledge   Int
+  overall          Int
+  comment          String?         @db.Text
+  status           ReviewStatus    @default(PUBLISHED)
+  createdAt        DateTime        @default(now())
+
+  @@unique([assignmentId, direction])
+  @@index([guideProfileId, status])
+  @@index([agencyId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Commercial: plans, subscriptions, payments, invoices
+// ---------------------------------------------------------------------------
+
+model SubscriptionPlan {
+  id                  String      @id @default(cuid())
+  code                String      @unique
+  audience            PlanAudience
+  nameEn              String
+  nameTr              String
+  descriptionEn       String?
+  descriptionTr       String?
+  priceMonthlyCents   Int
+  currency            String      @default("EUR")
+  applicationLimit    Int? // null = unlimited
+  messagingLimit      Int? // per month, null = unlimited
+  commissionRateBp    Int? // agency plans only, basis points (1500 = 15%)
+  featuredPlacement   Boolean     @default(false)
+  prioritySupport     Boolean     @default(false)
+  isActive            Boolean     @default(true)
+  isAddOn             Boolean     @default(false)
+  sortOrder           Int         @default(0)
+  stripePriceId       String?
+  features            Json?
+
+  subscriptions Subscription[]
+
+  @@index([audience, isActive])
+}
+
+model Subscription {
+  id                    String             @id @default(cuid())
+  planId                String
+  plan                  SubscriptionPlan   @relation(fields: [planId], references: [id])
+  userId                String
+  user                  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agencyId              String?
+  agency                Agency?            @relation(fields: [agencyId], references: [id])
+  status                SubscriptionStatus @default(ACTIVE)
+  currentPeriodStart    DateTime           @default(now())
+  currentPeriodEnd      DateTime
+  cancelAtPeriodEnd     Boolean            @default(false)
+  canceledAt            DateTime?
+  gracePeriodEndsAt     DateTime?
+  provider              String             @default("manual")
+  providerSubscriptionId String?           @unique
+  providerCustomerId    String?
+  promoGrant            Boolean            @default(false)
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  events   SubscriptionEvent[]
+  payments Payment[]
+  invoices Invoice[]
+
+  @@index([userId, status])
+  @@index([agencyId, status])
+}
+
+model SubscriptionEvent {
+  id             String       @id @default(cuid())
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  type           String
+  provider       String       @default("manual")
+  providerEventId String?     @unique
+  payload        Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([createdAt])
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  subscriptionId String?
+  subscription  Subscription? @relation(fields: [subscriptionId], references: [id])
+  agencyId      String?
+  type          PaymentType   @default(SUBSCRIPTION)
+  amountCents   Int
+  currency      String        @default("EUR")
+  status        PaymentStatus @default(PENDING)
+  provider      String        @default("manual")
+  providerRef   String?
+  description   String?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  @@index([status, createdAt])
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  number         String        @unique
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+  userId         String
+  user           User          @relation(fields: [userId], references: [id])
+  amountCents    Int
+  taxCents       Int           @default(0)
+  currency       String        @default("EUR")
+  status         InvoiceStatus @default(OPEN)
+  description    String?
+  issuedAt       DateTime      @default(now())
+  dueAt          DateTime?
+  paidAt         DateTime?
+  providerRef    String?
+
+  @@index([userId, status])
+}
+
+// ---------------------------------------------------------------------------
+// Platform operations
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  titleKey  String
+  bodyKey   String?
+  params    Json?
+  link      String?
+  readAt    DateTime?
+  emailedAt DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+model NotificationPreference {
+  id            String  @id @default(cuid())
+  userId        String  @unique
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailEnabled  Boolean @default(true)
+  marketingOptIn Boolean @default(false)
+  categories    Json?
+  updatedAt     DateTime @updatedAt
+}
+
+model SupportTicket {
+  id        String              @id @default(cuid())
+  userId    String?
+  user      User?               @relation(fields: [userId], references: [id])
+  name      String
+  email     String
+  subject   String
+  message   String              @db.Text
+  status    SupportTicketStatus @default(OPEN)
+  priority  String              @default("normal")
+  adminReply String?            @db.Text
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model Report {
+  id          String           @id @default(cuid())
+  reporterId  String?
+  reporter    User?            @relation("ReportReporter", fields: [reporterId], references: [id])
+  targetType  ReportTargetType
+  targetId    String
+  reason      String
+  details     String?          @db.Text
+  status      ReportStatus     @default(OPEN)
+  handledById String?
+  handledBy   User?            @relation("ReportHandler", fields: [handledById], references: [id])
+  resolution  String?          @db.Text
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@index([actorId])
+}
+
+model PlatformSetting {
+  key         String   @id
+  value       Json
+  description String?
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+}
+
+model Promotion {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  capacity    Int
+  claimedCount Int     @default(0)
+  startsAt    DateTime
+  endsAt      DateTime
+  planCode    String
+  durationDays Int     @default(365)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  claims PromotionClaim[]
+}
+
+model PromotionClaim {
+  id          String    @id @default(cuid())
+  promotionId String
+  promotion   Promotion @relation(fields: [promotionId], references: [id])
+  userId      String    @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedAt   DateTime  @default(now())
+
+  @@index([promotionId])
+}
+
+model EmailOutbox {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  html      String   @db.Text
+  text      String?  @db.Text
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  sentAt    DateTime?
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model AnalyticsEvent {
+  id             String   @id @default(cuid())
+  type           String
+  userId         String?
+  guideProfileId String?
+  cityId         String?
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  @@index([type, createdAt])
+  @@index([guideProfileId, createdAt])
+}

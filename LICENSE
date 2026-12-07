@@ -1,0 +1,77 @@
+TELİF HAKKI VE KULLANIM KOŞULLARI / PROPRIETARY LICENSE
+
+Copyright (c) 2026 GuideHub. Tüm hakları saklıdır. / All rights reserved.
+
+Bu yazılım, kaynak kodu, veritabanı şemaları, yapılandırma dosyaları, tasarım
+dosyaları, metinler, görseller ve bu depoda (repository) yer alan tüm dosyalar
+("Eser") GuideHub'a aittir ve telif hakkı yasaları ile uluslararası sözleşmeler
+kapsamında korunmaktadır.
+
+Tüm hakları saklıdır. İzinsiz kopyalanamaz ve ticari amaçla kullanılamaz.
+
+1. LİSANS VERİLMEZ
+   Bu dosya, Eser üzerinde herhangi bir kullanım hakkı, lisans veya mülkiyet
+   devri sağlamaz. GuideHub'ın önceden yazılı izni olmadan aşağıdakiler
+   yasaktır:
+   a) Eser'i veya herhangi bir bölümünü kopyalamak, çoğaltmak, indirmek,
+      depolamak veya arşivlemek (yalnızca Eser'i normal biçimde görüntülemek
+      için teknik olarak zorunlu geçici kopyalar hariç),
+   b) Eser'i değiştirmek, uyarlamak, çevirmek veya türev eser üretmek,
+   c) Eser'i dağıtmak, yayınlamak, satmak, kiralamak, alt lisanslamak veya
+      üçüncü kişilerin erişimine sunmak,
+   d) Eser'i doğrudan veya dolaylı olarak ticari amaçla kullanmak; kendi
+      ürün, hizmet, platform, eğitim veya tekliflerinizin parçası yapmak,
+   e) Eser'den kaynak kodu, iş mantığı veya veri modeli çıkarmak amacıyla tersine
+      mühendislik yapmak (yürürlükteki hukukun kesin olarak izin verdiği ölçü
+      dışında),
+   f) Eser'deki telif hakkı, marka veya diğer mülkiyet bildirimlerini kaldırmak
+      veya değiştirmek.
+
+2. YAZILI İZİN
+   Eser'in her türlü kullanımı, önceden alınmış ve yazılı bir izne tabidir.
+   Verilen izin yalnızca izin belgesinde açıkça belirtilen kapsam ve süreyle
+   sınırlıdır. İzin verilmemiş her hak GuideHub'da saklıdır.
+
+3. YASAL İSTİSNALAR
+   Yürürlükteki hukukun emredici hükümlerinden doğan ve sözleşmeyle
+   sınırlandırılamayan haklar saklıdır.
+
+4. GARANTİ REDDİ
+   Eser "olduğu gibi" (AS IS) ve "mevcut olduğu şekilde" (AS AVAILABLE)
+   sunulur. GuideHub; satılabilirlik, belirli bir amaca uygunluk, hukuka
+   uygunluk ve ihlal etmeme dahil ancak bunlarla sınırlı olmamak üzere açık
+   veya zımni hiçbir garanti vermez.
+
+5. SORUMLULUĞUN SINIRLANDIRILMASI
+   Yürürlükteki hukukun izin verdiği azami ölçüde GuideHub; Eser'in
+   kullanımından veya kullanılamamasından doğan doğrudan, dolaylı, arızi, özel,
+   cezai veya sonuçsal zararlardan, kâr veya veri kaybından sorumlu tutulamaz.
+
+6. İHLAL VE FESİH
+   Bu koşulların herhangi bir ihlali halinde, varsa verilmiş tüm izinler derhal
+   ve kendiliğinden sona erer. İhlal eden taraf, Eser'in tüm kopyalarını derhal
+   imha etmekle yükümlüdür. Bu hüküm, hukukun izin verdiği diğer tüm hak ve
+   talepleri saklı tutar.
+
+7. UYGULANACAK HUKUK
+   Bu koşullar GuideHub Oy'nin merkezinin bulunduğu ülkenin hukukuna tabidir.
+   Uyuşmazlıklarda ilgili ülkenin yetkili mahkemeleri ve icra daireleri
+   yetkilidir.
+
+8. İLETİŞİM
+   Kullanım izni talepleri için GuideHub ile iletişime geçin: https://guidehub.fi
+
+--------------------------------------------------------------------------------
+
+ENGLISH SUMMARY (the Turkish text above prevails)
+
+This repository and all of its contents are proprietary and confidential.
+Copyright (c) 2026 GuideHub. All rights reserved.
+
+No license or right to use, copy, reproduce, download, store, modify, adapt,
+translate, distribute, publish, sell, sublicense, or commercially exploit any
+part of this work is granted. Any such use requires GuideHub's prior written
+permission. Viewing the work does not grant any rights. The work is provided
+"as is" without warranty of any kind, and GuideHub accepts no liability to the
+maximum extent permitted by law. Any breach terminates all permissions
+immediately and requires destruction of all copies.
